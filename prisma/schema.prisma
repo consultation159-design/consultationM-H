@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Region {
+  GULF
+  EUROPE
+}
+
+enum Service {
+  EUROPE_JOBS
+  CONSULTATION
+  COMPANY_LISTS
+  COURSE
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ConsultationStatus {
+  PENDING
+  ANSWERED
+  CLOSED
+}
+
+enum MaterialType {
+  VIDEO
+  DOCUMENT
+  ARTICLE
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  name                String
+  email               String   @unique
+  username            String?  @unique
+  passwordHash        String
+  role                Role     @default(USER)
+  age                 Int?
+  passportNumber      String?
+  nationality         String   @default("Egyptian")
+  phone               String?
+  city                String?
+  currentTitle        String?
+  experienceYears     Int?
+  cvPath              String?
+  cvText              String?
+  skills              String?
+  certificates        String?
+  preferredCategories String?
+  preferredCountries  String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  serviceAccess      ServiceAccess[]
+  accessRequests     AccessRequest[]
+  consultations      ConsultationRequest[]
+  companyListRequest CompanyListRequest[]
+}
+
+model ServiceAccess {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service   Service
+  grantedBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, service])
+}
+
+model AccessRequest {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service   Service
+  status    RequestStatus @default(PENDING)
+  note      String?
+  createdAt DateTime      @default(now())
+}
+
+model Job {
+  id             String   @id @default(cuid())
+  title          String
+  company        String?
+  country        String
+  city           String?
+  category       String
+  description    String
+  requirements   String?
+  salaryMin      Int?
+  salaryMax      Int?
+  salaryCurrency String?
+  contactEmail   String?
+  contactPhone   String?
+  contactName    String?
+  sourceName     String
+  sourceUrl      String?
+  region         Region
+  postedAt       DateTime?
+  isSample       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([region, country])
+  @@index([region, category])
+}
+
+model ConsultationRequest {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName String
+  offerTitle  String
+  country     String
+  salary      String?
+  questions   String
+  status      ConsultationStatus @default(PENDING)
+  adminReply  String?
+  createdAt   DateTime           @default(now())
+  repliedAt   DateTime?
+}
+
+model CompanyListRequest {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String?
+  status    RequestStatus @default(PENDING)
+  fileUrl   String?
+  adminNote String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model CourseMaterial {
+  id              String       @id @default(cuid())
+  title           String
+  description     String?
+  type            MaterialType @default(VIDEO)
+  fileUrl         String?
+  externalUrl     String?
+  body            String?
+  durationMinutes Int?
+  sortOrder       Int          @default(0)
+  createdAt       DateTime     @default(now())
+}
+
+model ScrapeLog {
+  id      String   @id @default(cuid())
+  source  String
+  region  Region
+  fetched Int      @default(0)
+  added   Int      @default(0)
+  skipped Int      @default(0)
+  status  String   @default("OK")
+  error   String?
+  ranAt   DateTime @default(now())
+}

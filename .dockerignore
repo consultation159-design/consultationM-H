@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.gitignore
+data
+prisma/.env
+.env
+.env.*
+!.env.example
+*.md
+!README.md
+scripts
+download
+Dockerfile
+.dockerignore
